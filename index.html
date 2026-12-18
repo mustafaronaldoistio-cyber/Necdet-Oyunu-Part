@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Necdet — Nedim Müzesi</title>
+  <style>
+    :root {
+      --ui-scale: 1;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #111827;
+      color: #fff;
+      font-family: Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      top: calc(10px * var(--ui-scale) + var(--safe-top));
+      left: calc(10px * var(--ui-scale) + var(--safe-left));
+      z-index: 5;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #334155;
+      border-radius: calc(6px * var(--ui-scale));
+      padding: calc(7px * var(--ui-scale)) calc(11px * var(--ui-scale));
+      font-size: calc(15px * var(--ui-scale));
+      font-weight: 700;
+      pointer-events: none;
+    }
+    #hudSub {
+      margin-top: calc(2px * var(--ui-scale));
+      font-size: calc(12px * var(--ui-scale));
+      font-weight: 400;
+      color: #cbd5e1;
+    }
+    #exitBtn {
+      position: fixed;
+      top: calc(10px * var(--ui-scale) + var(--safe-top));
+      right: calc(10px * var(--ui-scale) + var(--safe-right));
+      z-index: 6;
+      display: none;
+      background: #334155;
+      color: #fff;
+      border: 1px solid #64748b;
+      border-radius: calc(6px * var(--ui-scale));
+      padding: calc(8px * var(--ui-scale)) calc(14px * var(--ui-scale));
+      font-size: calc(14px * var(--ui-scale));
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #exitBtn.show { display: block; }
+    canvas {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Mobil Kontroller */
+    #mobileControls {
+      position: fixed;
+      inset: 0;
+      z-index: 7;
+      display: none;
+      pointer-events: none;
+    }
+    #mobileControls.show { display: block; }
+    #joystickBase {
+      position: fixed;
+      left: calc(22px * var(--ui-scale) + var(--safe-left));
+      bottom: calc(22px * var(--ui-scale) + var(--safe-bottom));
+      width: calc(128px * var(--ui-scale));
+      height: calc(128px * var(--ui-scale));
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.52);
+      border: 2px solid rgba(148, 163, 184, 0.65);
+      pointer-events: auto;
+      touch-action: none;
+    }
+    #joystickKnob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: calc(52px * var(--ui-scale));
+      height: calc(52px * var(--ui-scale));
+      margin-left: calc(-26px * var(--ui-scale));
+      margin-top: calc(-26px * var(--ui-scale));
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.88);
+      border: 2px solid #93c5fd;
+      pointer-events: none;
+    }
+    #mobileActions {
+      position: fixed;
+      right: calc(22px * var(--ui-scale) + var(--safe-right));
+      bottom: calc(26px * var(--ui-scale) + var(--safe-bottom));
+      display: flex;
+      gap: calc(12px * var(--ui-scale));
+      pointer-events: auto;
+    }
+    .m-btn {
+      width: calc(74px * var(--ui-scale));
+      height: calc(74px * var(--ui-scale));
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.88);
+      color: #fff;
+      border: 2px solid #93c5fd;
+      font-size: calc(15px * var(--ui-scale));
+      font-weight: 800;
+      cursor: pointer;
+      display: none;
+    }
+    .m-btn.show { display: inline-flex; align-items: center; justify-content: center; }
+
+    #talkBtn {
+      position: fixed;
+      left: 50%;
+      bottom: calc(92px * var(--ui-scale) + var(--safe-bottom));
+      transform: translateX(-50%);
+      z-index: 8;
+      display: none;
+      background: #2563eb;
+      color: #fff;
+      border: 2px solid #93c5fd;
+      border-radius: calc(8px * var(--ui-scale));
+      padding: calc(10px * var(--ui-scale)) calc(22px * var(--ui-scale));
+      font-size: calc(16px * var(--ui-scale));
+      font-weight: 800;
+      cursor: pointer;
+    }
+    #talkBtn.show { display: block; }
+
+    #dialogueBox {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px * var(--ui-scale) + var(--safe-bottom));
+      transform: translateX(-50%);
+      width: min(760px, 92vw);
+      z-index: 9;
+      display: none;
+      flex-direction: column;
+      gap: calc(10px * var(--ui-scale));
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #64748b;
+      border-radius: calc(8px * var(--ui-scale));
+      padding: calc(14px * var(--ui-scale)) calc(18px * var(--ui-scale));
+    }
+    #dialogueBox.show { display: flex; }
+    #speakerName {
+      font-size: calc(14px * var(--ui-scale));
+      font-weight: 800;
+      color: #93c5fd;
+    }
+    #dialogueText {
+      min-height: calc(28px * var(--ui-scale));
+      font-size: calc(18px * var(--ui-scale));
+      line-height: 1.4;
+      color: #f8fafc;
+    }
+    #choicesRow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(8px * var(--ui-scale));
+    }
+    .choice-btn {
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid #94a3b8;
+      border-radius: calc(6px * var(--ui-scale));
+      padding: calc(8px * var(--ui-scale)) calc(14px * var(--ui-scale));
+      font-size: calc(14px * var(--ui-scale));
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .choice-btn:hover { background: #334155; }
+
+    #reactionVideo {
+      position: fixed;
+      z-index: 10;
+      display: none;
+      object-fit: cover;
+      border: 2px solid #f8fafc;
+      border-radius: 6px;
+      background: #000;
+      pointer-events: none;
+    }
+    #reactionVideo.show { display: block; }
+
+    #signOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 11;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+    #signOverlay.show { display: flex; }
+    #paper {
+      width: min(440px, 86vw);
+      background: #f8fafc;
+      color: #0f172a;
+      border: 3px solid #334155;
+      border-radius: 6px;
+      padding: calc(18px * var(--ui-scale));
+    }
+    #paperTitle {
+      font-size: calc(18px * var(--ui-scale));
+      font-weight: 900;
+      margin-bottom: calc(10px * var(--ui-scale));
+      border-bottom: 2px solid #cbd5e1;
+      padding-bottom: 6px;
+    }
+    #paperLine {
+      height: calc(74px * var(--ui-scale));
+      border-bottom: 2px dashed #475569;
+    }
+    #sigSvg { width: 100%; height: 100%; }
+    #sigPath {
+      fill: none;
+      stroke: #1d4ed8;
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-dasharray: 420;
+      stroke-dashoffset: 420;
+    }
+    #sigPath.animate { animation: drawSig 1.4s ease-in-out forwards; }
+    @keyframes drawSig { to { stroke-dashoffset: 0; } }
+
+    #cinemaFlash {
+      position: fixed;
+      inset: 0;
+      z-index: 11;
+      opacity: 0;
+      pointer-events: none;
+      background: #ef4444;
+      transition: opacity 0.25s ease;
+    }
+
+    #rotateOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: #0f172a;
+      text-align: center;
+      padding: 24px;
+    }
+    #rotateOverlay.show { display: flex; }
+    #rotateTitle {
+      font-size: clamp(22px, 5vw, 34px);
+      font-weight: 900;
+      color: #93c5fd;
+    }
+    #rotateSub {
+      font-size: clamp(14px, 3.5vw, 18px);
+      color: #cbd5e1;
+      max-width: 360px;
+    }
+
+    #deathOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 12;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: rgba(0, 0, 0, 0.84);
+      text-align: center;
+      padding: 20px;
+    }
+    #deathOverlay.show { display: flex; }
+    #deathTitle {
+      font-size: clamp(30px, 6vw, 58px);
+      font-weight: 900;
+      color: #ef4444;
+    }
+    #deathSub {
+      font-size: clamp(15px, 2.4vw, 20px);
+      color: #e2e8f0;
+    }
+    #restartBtn {
+      margin-top: 6px;
+      background: #22c55e;
+      color: #052e16;
+      border: none;
+      border-radius: 6px;
+      padding: calc(10px * var(--ui-scale)) calc(20px * var(--ui-scale));
+      font-size: calc(16px * var(--ui-scale));
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div id="soapCounter">Sabun: 0 / 30</div>
+    <div id="hudSub">Nedim Müzesi kilitli</div>
+  </div>
+  <button id="exitBtn" type="button">Dışarı Çık (ESC)</button>
+  <canvas id="game"></canvas>
+
+  <div id="mobileControls">
+    <div id="joystickBase">
+      <div id="joystickKnob"></div>
+    </div>
+    <div id="mobileActions">
+      <button id="mTalkBtn" class="m-btn" type="button">KONUŞ</button>
+    </div>
+  </div>
+
+  <button id="talkBtn" type="button">Konuş (E)</button>
+
+  <div id="dialogueBox">
+    <div id="speakerName">Çınar</div>
+    <div id="dialogueText"></div>
+    <div id="choicesRow"></div>
+  </div>
+
+  <video id="reactionVideo" playsinline></video>
+
+  <div id="signOverlay">
+    <div id="paper">
+      <div id="paperTitle">RESMİ TUTANAK</div>
+      <div id="paperLine">
+        <svg id="sigSvg" viewBox="0 0 400 80">
+          <path id="sigPath" d="M20,62 C65,12 95,74 135,34 C170,6 190,72 240,38 C280,14 310,68 375,30" />
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div id="cinemaFlash"></div>
+
+  <div id="rotateOverlay">
+    <div id="rotateTitle">CİHAZI YATAY ÇEVİR</div>
+    <div id="rotateSub">Bu oyunu mobilde oynamak için telefonunu veya tabletini yatay konuma getir.</div>
+  </div>
+
+  <div id="deathOverlay">
+    <div id="deathTitle">ÖLDÜN!</div>
+    <div id="deathSub">Derin Kesim Tişörtü seni yakaladı.</div>
+    <button id="restartBtn" type="button">Yeniden Başla (R)</button>
+  </div>
+
+  <script>
+    const CONFIG = {
+      world: { width: 2400, height: 1300 },
+      ground: { color: "#1f2937", borderColor: "#4b5563" },
+      ui: {
+        baseScale: 1,
+        minScale: 0.72,
+        maxScale: 1.35
+      },
+      orientation: {
+        requireLandscapeOnMobile: true,
+        mobileMaxWidth: 1024,
+        title: "CİHAZI YATAY ÇEVİR",
+        subtitle: "Bu oyunu mobilde oynamak için telefonunu veya tabletini yatay konuma getir."
+      },
+      mobile: {
+        enabled: true,
+        forceOnDesktop: false,
+        joystickRadius: 42
+      },
+      player: {
+        name: "Necdet",
+        size: 46,
+        color: "#2563eb",
+        borderColor: "#93c5fd",
+        speed: 350,
+        startX: 220,
+        startY: 650
+      },
+      boss: {
+        name: "Derin Kesim Tişörtü",
+        imageUrl: "https://files.catbox.moe/egwhck.png",
+        size: 92,
+        monsterSize: 340,
+        baseSpeed: 175,
+        speedGainPerSec: 4.5,
+        maxSpeed: 360,
+        boxBg: "#1e293b",
+        boxBorder: "#ef4444",
+        padding: 6,
+        startX: 120,
+        startY: 160
+      },
+      ayhan: {
+        name: "Ayhan",
+        size: 46,
+        color: "#09090b",
+        borderColor: "#a1a1aa",
+        walkSpeed: 260,
+        spawnOffsetX: -420
+      },
+      eserHoca: {
+        name: "ESER HOCA",
+        size: 160,
+        color: "#f97316",
+        borderColor: "#fed7aa"
+      },
+      soap: {
+        count: 30,
+        requiredForMuseum: 30,
+        width: 22,
+        height: 12,
+        color: "#38bdf8",
+        borderColor: "#bae6fd",
+        margin: 120,
+        museumSafeRadius: 260
+      },
+      museum: {
+        name: "Nedim Müzesi",
+        x: 2040,
+        y: 540,
+        size: 220,
+        lockedColor: "#334155",
+        lockedBorder: "#64748b",
+        openColor: "#1d4ed8",
+        openBorder: "#93c5fd",
+        room: {
+          width: 1500,
+          height: 900,
+          floorColor: "#1e293b",
+          wallColor: "#64748b",
+          frameBg: "#0f172a",
+          frameBorder: "#cbd5e1",
+          frameWidth: 260,
+          frameHeight: 220,
+          frameGap: 60,
+          frameY: 150,
+          exitWidth: 220,
+          exitHeight: 70,
+          exitColor: "#334155",
+          exitBorder: "#94a3b8"
+        },
+        exhibits: [
+          { title: "Domuzcuk", imageUrl: "https://files.catbox.moe/5igv86.png" },
+          { title: "Ula Ben", imageUrl: "https://files.catbox.moe/tbmh2t.png" }
+        ]
+      },
+      cinar: {
+        name: "Çınar",
+        x: 750,
+        y: 540,
+        size: 52,
+        color: "#f59e0b",
+        borderColor: "#fde68a",
+        talkRange: 140,
+        typewriterMs: 75,
+        openingLine: "Gelin la döner alcam ama sosa alerjim var",
+        choices: [
+          { id: "ignore", label: "1/ Onu dinleme" },
+          { id: "sauce_ok", label: "2/ Tamam Lan Sabun" },
+          { id: "close", label: "3/ Kapat" }
+        ],
+        ignoreSequence: {
+          videoUrl: "https://files.catbox.moe/0qa2bn.mp4",
+          videoScale: 1.45,
+          afterVideoDelayMs: 1000,
+          lineAfterVideo: "Tamam tamam ben seni anladım",
+          afterSecondLineDelayMs: 4000,
+          finalLine: "İzle bak napıcam",
+          bossKillDelayMs: 3000,
+          shakeIntensity: 18
+        },
+        sauceSequence: {
+          replyLine: "Tamam Lan Sabun",
+          ayhanDelayMs: 3000,
+          ayhanAfterArriveDelayMs: 1500,
+          ayhanLine: "Neco sen dur ben seni eser hocaya söylemezsem",
+          bossSpawnDelayMs: 2000,
+          signPromptDelayMs: 2000,
+          signPromptLine: "Necdet şurayı imzala",
+          signAnimMs: 1400,
+          deathAfterSignMs: 3000,
+          shakeIntensity: 14
+        }
+      },
+      deathText: { title: "ÖLDÜN!", subtitle: "{boss} {player}'i yakaladı!" },
+      tutanakText: { title: "ÖLDÜN — TUTANAK YEDİN!", subtitle: "{hoca} imzanı aldı; tutanak işlendi!" },
+      debug: { consoleCommands: true }
+    };
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const soapCounter = document.getElementById("soapCounter");
+    const hudSub = document.getElementById("hudSub");
+    const exitBtn = document.getElementById("exitBtn");
+    const mobileControls = document.getElementById("mobileControls");
+    const joystickBase = document.getElementById("joystickBase");
+    const joystickKnob = document.getElementById("joystickKnob");
+    const mTalkBtn = document.getElementById("mTalkBtn");
+    const talkBtn = document.getElementById("talkBtn");
+    const dialogueBox = document.getElementById("dialogueBox");
+    const speakerName = document.getElementById("speakerName");
+    const dialogueText = document.getElementById("dialogueText");
+    const choicesRow = document.getElementById("choicesRow");
+    const reactionVideo = document.getElementById("reactionVideo");
+    const signOverlay = document.getElementById("signOverlay");
+    const sigPath = document.getElementById("sigPath");
+    const cinemaFlash = document.getElementById("cinemaFlash");
+    const rotateOverlay = document.getElementById("rotateOverlay");
+    const rotateTitle = document.getElementById("rotateTitle");
+    const rotateSub = document.getElementById("rotateSub");
+    const deathOverlay = document.getElementById("deathOverlay");
+    const deathTitle = document.getElementById("deathTitle");
+    const deathSub = document.getElementById("deathSub");
+    const restartBtn = document.getElementById("restartBtn");
+
+    rotateTitle.textContent = CONFIG.orientation.title;
+    rotateSub.textContent = CONFIG.orientation.subtitle;
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let isTouchDevice = false;
+    let orientationBlocked = false;
+    let uiScale = CONFIG.ui.baseScale;
+
+    function updateResponsiveAndOrientation() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const minDim = Math.min(viewW, viewH);
+      const rawScale = (minDim / 540) * CONFIG.ui.baseScale;
+      uiScale = Math.max(CONFIG.ui.minScale, Math.min(CONFIG.ui.maxScale, rawScale));
+      document.documentElement.style.setProperty("--ui-scale", uiScale.toFixed(3));
+
+      isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+      const looksMobile = Math.max(viewW, viewH) <= CONFIG.orientation.mobileMaxWidth && isTouchDevice;
+      const isPortrait = viewH > viewW;
+      orientationBlocked = CONFIG.orientation.requireLandscapeOnMobile && looksMobile && isPortrait;
+      rotateOverlay.classList.toggle("show", orientationBlocked);
+
+      const showMobile = CONFIG.mobile.enabled && (CONFIG.mobile.forceOnDesktop || looksMobile) && !orientationBlocked;
+      mobileControls.classList.toggle("show", showMobile);
+      if (showMobile) talkBtn.classList.remove("show");
+    }
+
+    window.addEventListener("resize", updateResponsiveAndOrientation);
+    window.addEventListener("orientationchange", () => setTimeout(updateResponsiveAndOrientation, 120));
+    updateResponsiveAndOrientation();
+
+    // Sanal Joystick
+    let joyVec = { x: 0, y: 0 };
+    let joyPointerId = null;
+
+    function updateJoystick(clientX, clientY) {
+      const rect = joystickBase.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = CONFIG.mobile.joystickRadius * uiScale;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyVec.x = maxR > 0 ? dx / maxR : 0;
+      joyVec.y = maxR > 0 ? dy / maxR : 0;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyVec.x = 0;
+      joyVec.y = 0;
+      joystickKnob.style.transform = "translate(0px, 0px)";
+    }
+
+    joystickBase.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      joystickBase.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joystickBase.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.stopPropagation();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joystickBase.addEventListener("pointerup", resetJoystick);
+    joystickBase.addEventListener("pointercancel", resetJoystick);
+
+    const bossImg = new Image();
+    bossImg.crossOrigin = "anonymous";
+    let bossImgLoaded = false;
+    bossImg.onload = () => { bossImgLoaded = true; };
+    bossImg.src = CONFIG.boss.imageUrl;
+
+    const exhibitImgs = CONFIG.museum.exhibits.map((ex) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      const state = { title: ex.title, img, loaded: false };
+      img.onload = () => { state.loaded = true; };
+      img.src = ex.imageUrl;
+      return state;
+    });
+
+    const keys = {};
+    let pointerTarget = null;
+    let scene = "world";
+    let player, boss, soaps, collected, elapsed, dead, lastTs;
+    let cam = { x: 0, y: 0 };
+
+    let dialogueActive = false;
+    let cutsceneRunning = false;
+    let cutsceneBoss = null;
+    let eserHocaBoss = null;
+    let ayhanActor = null;
+    let shakeTime = 0;
+    let shakePower = 14;
+    let timers = [];
+    let typewriterTimer = null;
+
+    function clearAllTimers() {
+      for (const id of timers) clearTimeout(id);
+      timers = [];
+      if (typewriterTimer) { clearInterval(typewriterTimer); typewriterTimer = null; }
+    }
+    function schedule(fn, ms) {
+      const id = setTimeout(fn, ms);
+      timers.push(id);
+      return id;
+    }
+    function typeText(text, onDone) {
+      if (typewriterTimer) clearInterval(typewriterTimer);
+      dialogueText.textContent = "";
+      let i = 0;
+      typewriterTimer = setInterval(() => {
+        dialogueText.textContent += text[i];
+        i++;
+        if (i >= text.length) {
+          clearInterval(typewriterTimer);
+          typewriterTimer = null;
+          if (onDone) onDone();
+        }
+      }, CONFIG.cinar.typewriterMs);
+    }
+    function closeDialogue() {
+      dialogueActive = false;
+      dialogueBox.classList.remove("show");
+      choicesRow.innerHTML = "";
+    }
+    function renderChoices() {
+      choicesRow.innerHTML = "";
+      for (const ch of CONFIG.cinar.choices) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "choice-btn";
+        btn.textContent = ch.label;
+        btn.addEventListener("click", () => handleChoice(ch.id));
+        choicesRow.appendChild(btn);
+      }
+    }
+    function positionReactionVideo() {
+      const size = player.s * CONFIG.cinar.ignoreSequence.videoScale;
+      const sx = player.x - cam.x + player.s + 14;
+      const sy = player.y - cam.y - (size - player.s) / 2;
+      reactionVideo.style.width = `${size}px`;
+      reactionVideo.style.height = `${size}px`;
+      reactionVideo.style.left = `${Math.max(8, Math.min(viewW - size - 8, sx))}px`;
+      reactionVideo.style.top = `${Math.max(8, Math.min(viewH - size - 8, sy))}px`;
+    }
+    function triggerDeath(titleOverride, subOverride) {
+      dead = true;
+      cutsceneRunning = false;
+      signOverlay.classList.remove("show");
+      reactionVideo.pause();
+      reactionVideo.classList.remove("show");
+      deathTitle.textContent = titleOverride || CONFIG.deathText.title;
+      deathSub.textContent = subOverride || CONFIG.deathText.subtitle
+        .replace("{boss}", CONFIG.boss.name)
+        .replace("{player}", CONFIG.player.name);
+      deathOverlay.classList.add("show");
+    }
+    function startIgnoreCutscene() {
+      const seq = CONFIG.cinar.ignoreSequence;
+      cutsceneRunning = true;
+      choicesRow.innerHTML = "";
+      speakerName.textContent = CONFIG.cinar.name;
+      dialogueText.textContent = "...";
+      reactionVideo.src = seq.videoUrl;
+      reactionVideo.currentTime = 0;
+      reactionVideo.classList.add("show");
+      positionReactionVideo();
+      reactionVideo.play().catch(() => {});
+      const finishVideo = () => {
+        reactionVideo.onended = null;
+        reactionVideo.classList.remove("show");
+        schedule(() => {
+          speakerName.textContent = CONFIG.cinar.name;
+          typeText(seq.lineAfterVideo, () => {
+            schedule(() => {
+              typeText(seq.finalLine, () => {
+                const r = CONFIG.museum.room;
+                cutsceneBoss = {
+                  x: r.width + 260,
+                  y: player.y + player.s / 2 - CONFIG.boss.monsterSize / 2,
+                  targetX: player.x + player.s + 80,
+                  s: CONFIG.boss.monsterSize
+                };
+                shakePower = seq.shakeIntensity;
+                shakeTime = 1.2;
+                cinemaFlash.style.opacity = "0.32";
+                schedule(() => { cinemaFlash.style.opacity = "0"; }, 260);
+                schedule(() => {
+                  shakePower = seq.shakeIntensity;
+                  shakeTime = 2.0;
+                  cinemaFlash.style.opacity = "0.55";
+                  cutsceneBoss.x = player.x - cutsceneBoss.s * 0.35;
+                  cutsceneBoss.y = player.y - cutsceneBoss.s * 0.35;
+                  schedule(() => {
+                    cinemaFlash.style.opacity = "0";
+                    triggerDeath(CONFIG.deathText.title, `${CONFIG.boss.name} sinematik saldırıyla ${CONFIG.player.name}'i yok etti!`);
+                  }, seq.bossKillDelayMs);
+                }, seq.bossKillDelayMs);
+              });
+            }, seq.afterSecondLineDelayMs);
+          });
+        }, seq.afterVideoDelayMs);
+      };
+      reactionVideo.onended = finishVideo;
+      schedule(() => { if (reactionVideo.classList.contains("show") && reactionVideo.ended) finishVideo(); }, 12000);
+    }
+    function startSauceCutscene() {
+      const seq = CONFIG.cinar.sauceSequence;
+      cutsceneRunning = true;
+      choicesRow.innerHTML = "";
+      speakerName.textContent = CONFIG.player.name;
+      typeText(seq.replyLine, () => {
+        schedule(() => {
+          ayhanActor = {
+            x: Math.max(40, player.x + CONFIG.ayhan.spawnOffsetX),
+            y: player.y,
+            targetX: player.x - CONFIG.ayhan.size - 16,
+            targetY: player.y,
+            s: CONFIG.ayhan.size,
+            arrived: false,
+            spoken: false
+          };
+        }, seq.ayhanDelayMs);
+      });
+    }
+    function handleChoice(id) {
+      if (id === "ignore") startIgnoreCutscene();
+      else if (id === "sauce_ok") startSauceCutscene();
+      else closeDialogue();
+    }
+    function openCinarDialogue() {
+      if (dialogueActive || cutsceneRunning || dead || orientationBlocked) return;
+      dialogueActive = true;
+      talkBtn.classList.remove("show");
+      mTalkBtn.classList.remove("show");
+      speakerName.textContent = CONFIG.cinar.name;
+      choicesRow.innerHTML = "";
+      dialogueBox.classList.add("show");
+      typeText(CONFIG.cinar.openingLine, renderChoices);
+    }
+    talkBtn.addEventListener("click", openCinarDialogue);
+    mTalkBtn.addEventListener("click", openCinarDialogue);
+
+    function enterMuseum() {
+      scene = "museum";
+      const r = CONFIG.museum.room;
+      player.x = r.width / 2 - player.s / 2;
+      player.y = r.height - player.s - 130;
+      pointerTarget = null;
+      exitBtn.classList.add("show");
+      updateHud();
+    }
+    function exitMuseum() {
+      if (cutsceneRunning) return;
+      closeDialogue();
+      scene = "world";
+      const m = CONFIG.museum;
+      player.x = m.x - player.s - 28;
+      player.y = m.y + m.size / 2 - player.s / 2;
+      pointerTarget = null;
+      exitBtn.classList.remove("show");
+      updateHud();
+    }
+    exitBtn.addEventListener("click", exitMuseum);
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = true;
+      if (k === "e" && scene === "museum" && isNearCinar()) openCinarDialogue();
+      if (k === "escape" && scene === "museum" && !cutsceneRunning) {
+        if (dialogueActive) closeDialogue();
+        else exitMuseum();
+      }
+      if (dead && (k === "r" || e.key === "Enter")) resetGame();
+    });
+    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+
+    function setPointer(e) {
+      if (e.pointerType === "touch") return;
+      pointerTarget = { x: e.clientX, y: e.clientY };
+    }
+    canvas.addEventListener("pointerdown", setPointer);
+    canvas.addEventListener("pointermove", (e) => { if (e.buttons > 0) setPointer(e); });
+    canvas.addEventListener("pointerup", () => { pointerTarget = null; });
+
+    function spawnSoaps() {
+      const list = [];
+      const m = CONFIG.soap.margin;
+      const mus = CONFIG.museum;
+      const mcx = mus.x + mus.size / 2;
+      const mcy = mus.y + mus.size / 2;
+      for (let i = 0; i < CONFIG.soap.count; i++) {
+        let x = m, y = m, guard = 0;
+        do {
+          x = m + Math.random() * (CONFIG.world.width - m * 2 - CONFIG.soap.width);
+          y = m + Math.random() * (CONFIG.world.height - m * 2 - CONFIG.soap.height);
+          guard++;
+        } while (Math.hypot(x - mcx, y - mcy) < CONFIG.soap.museumSafeRadius && guard < 80);
+        list.push({ x, y, w: CONFIG.soap.width, h: CONFIG.soap.height, taken: false });
+      }
+      return list;
+    }
+
+    function isNearCinar() {
+      const c = CONFIG.cinar;
+      return Math.hypot((player.x + player.s / 2) - (c.x + c.size / 2), (player.y + player.s / 2) - (c.y + c.size / 2)) <= c.talkRange;
+    }
+
+    function updateHud() {
+      const open = collected >= CONFIG.soap.requiredForMuseum;
+      soapCounter.textContent = `Sabun: ${collected} / ${CONFIG.soap.requiredForMuseum}`;
+      if (scene === "museum") hudSub.textContent = `${CONFIG.museum.name} içi — ${CONFIG.cinar.name} ile konuş`;
+      else if (open) hudSub.textContent = `${CONFIG.museum.name} açık — kareye gir`;
+      else hudSub.textContent = `${CONFIG.museum.name} kilitli`;
+    }
+
+    if (CONFIG.debug.consoleCommands) {
+      window.setSoap = (n) => { collected = Math.max(0, Number(n) || 0); updateHud(); return collected; };
+      window.addSoap = (n) => { collected = Math.max(0, collected + (Number(n) || 0)); updateHud(); return collected; };
+      window.tpMuseum = () => { collected = Math.max(collected, CONFIG.soap.requiredForMuseum); enterMuseum(); };
+    }
+
+    function resetGame() {
+      clearAllTimers();
+      resetJoystick();
+      scene = "world";
+      elapsed = 0;
+      collected = 0;
+      dead = false;
+      dialogueActive = false;
+      cutsceneRunning = false;
+      cutsceneBoss = null;
+      eserHocaBoss = null;
+      ayhanActor = null;
+      shakeTime = 0;
+      pointerTarget = null;
+      cinemaFlash.style.opacity = "0";
+      sigPath.classList.remove("animate");
+      signOverlay.classList.remove("show");
+      reactionVideo.pause();
+      reactionVideo.classList.remove("show");
+      dialogueBox.classList.remove("show");
+      exitBtn.classList.remove("show");
+      talkBtn.classList.remove("show");
+      mTalkBtn.classList.remove("show");
+      deathOverlay.classList.remove("show");
+      player = { x: CONFIG.player.startX, y: CONFIG.player.startY, s: CONFIG.player.size };
+      boss = { x: CONFIG.boss.startX, y: CONFIG.boss.startY, s: CONFIG.boss.size };
+      soaps = spawnSoaps();
+      updateHud();
+      lastTs = performance.now();
+    }
+    restartBtn.addEventListener("click", resetGame);
+    resetGame();
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.s > b.x && a.y < b.y + b.h && a.y + a.s > b.y;
+    }
+
+    function movePlayer(dt, boundsW, boundsH) {
+      let dx = 0, dy = 0;
+      if (keys["arrowleft"] || keys["a"]) dx -= 1;
+      if (keys["arrowright"] || keys["d"]) dx += 1;
+      if (keys["arrowup"] || keys["w"]) dy -= 1;
+      if (keys["arrowdown"] || keys["s"]) dy += 1;
+
+      if (Math.hypot(joyVec.x, joyVec.y) > 0.12) {
+        player.x += joyVec.x * CONFIG.player.speed * dt;
+        player.y += joyVec.y * CONFIG.player.speed * dt;
+      } else if (dx !== 0 || dy !== 0) {
+        const len = Math.hypot(dx, dy);
+        player.x += (dx / len) * CONFIG.player.speed * dt;
+        player.y += (dy / len) * CONFIG.player.speed * dt;
+      } else if (pointerTarget) {
+        const vx = (pointerTarget.x + cam.x) - (player.x + player.s / 2);
+        const vy = (pointerTarget.y + cam.y) - (player.y + player.s / 2);
+        const dist = Math.hypot(vx, vy);
+        if (dist > 4) {
+          const step = Math.min(dist, CONFIG.player.speed * dt);
+          player.x += (vx / dist) * step;
+          player.y += (vy / dist) * step;
+        }
+      }
+      player.x = Math.max(0, Math.min(boundsW - player.s, player.x));
+      player.y = Math.max(0, Math.min(boundsH - player.s, player.y));
+    }
+
+    function update(dt) {
+      if (dead || orientationBlocked) return;
+      elapsed += dt;
+      if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+      if (scene === "museum") {
+        const r = CONFIG.museum.room;
+        if (!cutsceneRunning && !dialogueActive) {
+          movePlayer(dt, r.width, r.height);
+          const c = CONFIG.cinar;
+          if (rectsOverlap(player, { x: c.x, y: c.y, w: c.size, h: c.size })) {
+            player.x = Math.max(0, Math.min(r.width - player.s, c.x - player.s - 8));
+          }
+          const exitBox = { x: r.width / 2 - r.exitWidth / 2, y: r.height - r.exitHeight, w: r.exitWidth, h: r.exitHeight };
+          if (rectsOverlap(player, exitBox)) { exitMuseum(); return; }
+        }
+
+        const canTalk = scene === "museum" && !dialogueActive && !cutsceneRunning && isNearCinar();
+        mTalkBtn.classList.toggle("show", mobileControls.classList.contains("show") && canTalk);
+        talkBtn.classList.toggle("show", !mobileControls.classList.contains("show") && canTalk);
+
+        if (ayhanActor && !ayhanActor.arrived) {
+          const vx = ayhanActor.targetX - ayhanActor.x;
+          const vy = ayhanActor.targetY - ayhanActor.y;
+          const dist = Math.hypot(vx, vy);
+          if (dist <= 6) {
+            ayhanActor.x = ayhanActor.targetX;
+            ayhanActor.y = ayhanActor.targetY;
+            ayhanActor.arrived = true;
+            const seq = CONFIG.cinar.sauceSequence;
+            schedule(() => {
+              if (dead || !ayhanActor || ayhanActor.spoken) return;
+              ayhanActor.spoken = true;
+              speakerName.textContent = CONFIG.ayhan.name;
+              typeText(seq.ayhanLine, () => {
+                schedule(() => {
+                  if (dead) return;
+                  eserHocaBoss = { x: player.x + 220, y: player.y - 40, s: CONFIG.eserHoca.size };
+                  shakePower = seq.shakeIntensity;
+                  shakeTime = 0.9;
+                  cinemaFlash.style.opacity = "0.28";
+                  schedule(() => { cinemaFlash.style.opacity = "0"; }, 220);
+                  schedule(() => {
+                    if (dead) return;
+                    speakerName.textContent = CONFIG.eserHoca.name;
+                    typeText(seq.signPromptLine, () => {
+                      sigPath.classList.remove("animate");
+                      void sigPath.offsetWidth;
+                      sigPath.classList.add("animate");
+                      signOverlay.classList.add("show");
+                      schedule(() => {
+                        if (dead) return;
+                        signOverlay.classList.remove("show");
+                        schedule(() => {
+                          if (dead) return;
+                          shakePower = seq.shakeIntensity * 1.4;
+                          shakeTime = 1.2;
+                          cinemaFlash.style.opacity = "0.5";
+                          schedule(() => {
+                            cinemaFlash.style.opacity = "0";
+                            triggerDeath(CONFIG.tutanakText.title, CONFIG.tutanakText.subtitle.replace("{hoca}", CONFIG.eserHoca.name));
+                          }, 350);
+                        }, seq.deathAfterSignMs);
+                      }, seq.signAnimMs);
+                    });
+                  }, seq.signPromptDelayMs);
+                }, seq.bossSpawnDelayMs);
+              });
+            }, seq.ayhanAfterArriveDelayMs);
+          } else {
+            ayhanActor.x += (vx / dist) * CONFIG.ayhan.walkSpeed * dt;
+            ayhanActor.y += (vy / dist) * CONFIG.ayhan.walkSpeed * dt;
+          }
+        }
+
+        if (cutsceneBoss && !eserHocaBoss) {
+          cutsceneBoss.x += (player.x + player.s + 80 - cutsceneBoss.x) * Math.min(1, dt * 6);
+        }
+
+        const targetCamX = player.x + player.s / 2 - viewW / 2;
+        const targetCamY = player.y + player.s / 2 - viewH / 2;
+        cam.x = Math.max(0, Math.min(Math.max(0, r.width - viewW), targetCamX));
+        cam.y = Math.max(0, Math.min(Math.max(0, r.height - viewH), targetCamY));
+        if (reactionVideo.classList.contains("show")) positionReactionVideo();
+        return;
+      }
+
+      talkBtn.classList.remove("show");
+      mTalkBtn.classList.remove("show");
+      movePlayer(dt, CONFIG.world.width, CONFIG.world.height);
+
+      for (const s of soaps) {
+        if (!s.taken && rectsOverlap(player, s)) { s.taken = true; collected++; updateHud(); }
+      }
+
+      const museumOpen = collected >= CONFIG.soap.requiredForMuseum;
+      const m = CONFIG.museum;
+      if (museumOpen && rectsOverlap(player, { x: m.x, y: m.y, w: m.size, h: m.size })) { enterMuseum(); return; }
+
+      const vx = (player.x + player.s / 2) - (boss.x + boss.s / 2);
+      const vy = (player.y + player.s / 2) - (boss.y + boss.s / 2);
+      const dist = Math.hypot(vx, vy) || 1;
+      const bossSpeed = Math.min(CONFIG.boss.maxSpeed, CONFIG.boss.baseSpeed + elapsed * CONFIG.boss.speedGainPerSec);
+      boss.x += (vx / dist) * bossSpeed * dt;
+      boss.y += (vy / dist) * bossSpeed * dt;
+
+      if (rectsOverlap(player, { x: boss.x, y: boss.y, w: boss.s, h: boss.s })) triggerDeath();
+
+      const targetCamX = player.x + player.s / 2 - viewW / 2;
+      const targetCamY = player.y + player.s / 2 - viewH / 2;
+      cam.x = Math.max(0, Math.min(Math.max(0, CONFIG.world.width - viewW), targetCamX));
+      cam.y = Math.max(0, Math.min(Math.max(0, CONFIG.world.height - viewH), targetCamY));
+    }
+
+    function drawPlayer() {
+      ctx.fillStyle = CONFIG.player.color; ctx.fillRect(player.x, player.y, player.s, player.s);
+      ctx.strokeStyle = CONFIG.player.borderColor; ctx.lineWidth = 2; ctx.strokeRect(player.x, player.y, player.s, player.s);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px Arial"; ctx.textAlign = "center";
+      ctx.fillText(CONFIG.player.name, player.x + player.s / 2, player.y - 8);
+    }
+    function drawCinar() {
+      const c = CONFIG.cinar;
+      ctx.fillStyle = c.color; ctx.fillRect(c.x, c.y, c.size, c.size);
+      ctx.strokeStyle = c.borderColor; ctx.lineWidth = 2; ctx.strokeRect(c.x, c.y, c.size, c.size);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px Arial"; ctx.textAlign = "center";
+      ctx.fillText(c.name, c.x + c.size / 2, c.y - 8);
+    }
+    function drawAyhan() {
+      if (!ayhanActor) return;
+      ctx.fillStyle = CONFIG.ayhan.color; ctx.fillRect(ayhanActor.x, ayhanActor.y, ayhanActor.s, ayhanActor.s);
+      ctx.strokeStyle = CONFIG.ayhan.borderColor; ctx.lineWidth = 2; ctx.strokeRect(ayhanActor.x, ayhanActor.y, ayhanActor.s, ayhanActor.s);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 13px Arial"; ctx.textAlign = "center";
+      ctx.fillText(CONFIG.ayhan.name, ayhanActor.x + ayhanActor.s / 2, ayhanActor.y - 8);
+    }
+    function drawEserHoca() {
+      if (!eserHocaBoss) return;
+      const { x, y, s } = eserHocaBoss;
+      ctx.fillStyle = CONFIG.eserHoca.color; ctx.fillRect(x, y, s, s);
+      ctx.strokeStyle = CONFIG.eserHoca.borderColor; ctx.lineWidth = 4; ctx.strokeRect(x, y, s, s);
+      ctx.fillStyle = "#fff"; ctx.font = "900 22px Arial"; ctx.textAlign = "center";
+      ctx.fillText(CONFIG.eserHoca.name, x + s / 2, y + s / 2 + 8);
+    }
+    function drawBossBox(x, y, s, label) {
+      const pad = CONFIG.boss.padding;
+      ctx.fillStyle = CONFIG.boss.boxBg; ctx.fillRect(x, y, s, s);
+      if (bossImgLoaded && bossImg.naturalWidth > 0) {
+        const inner = Math.max(8, s - pad * 2);
+        const ratio = Math.min(inner / bossImg.naturalWidth, inner / bossImg.naturalHeight);
+        const dw = bossImg.naturalWidth * ratio, dh = bossImg.naturalHeight * ratio;
+        ctx.drawImage(bossImg, x + (s - dw) / 2, y + (s - dh) / 2, dw, dh);
+      }
+      ctx.strokeStyle = CONFIG.boss.boxBorder; ctx.lineWidth = 3; ctx.strokeRect(x, y, s, s);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 14px Arial"; ctx.textAlign = "center";
+      ctx.fillText(label, x + s / 2, y - 10);
+    }
+    function drawMuseumRoom() {
+      const r = CONFIG.museum.room;
+      ctx.fillStyle = r.floorColor; ctx.fillRect(0, 0, r.width, r.height);
+      ctx.strokeStyle = r.wallColor; ctx.lineWidth = 4; ctx.strokeRect(0, 0, r.width, r.height);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 24px Arial"; ctx.textAlign = "center";
+      ctx.fillText(CONFIG.museum.name, r.width / 2, 54);
+
+      const totalW = exhibitImgs.length * r.frameWidth + Math.max(0, exhibitImgs.length - 1) * r.frameGap;
+      let startX = (r.width - totalW) / 2;
+      for (const ex of exhibitImgs) {
+        ctx.fillStyle = "#fff"; ctx.font = "bold 17px Arial"; ctx.textAlign = "center";
+        ctx.fillText(ex.title, startX + r.frameWidth / 2, r.frameY - 12);
+        ctx.fillStyle = r.frameBg; ctx.fillRect(startX, r.frameY, r.frameWidth, r.frameHeight);
+        if (ex.loaded && ex.img.naturalWidth > 0) {
+          const pad = 10;
+          const ratio = Math.min((r.frameWidth - pad * 2) / ex.img.naturalWidth, (r.frameHeight - pad * 2) / ex.img.naturalHeight);
+          const dw = ex.img.naturalWidth * ratio, dh = ex.img.naturalHeight * ratio;
+          ctx.drawImage(ex.img, startX + (r.frameWidth - dw) / 2, r.frameY + (r.frameHeight - dh) / 2, dw, dh);
+        }
+        ctx.strokeStyle = r.frameBorder; ctx.lineWidth = 2; ctx.strokeRect(startX, r.frameY, r.frameWidth, r.frameHeight);
+        startX += r.frameWidth + r.frameGap;
+      }
+      drawCinar(); drawAyhan();
+      const exX = r.width / 2 - r.exitWidth / 2, exY = r.height - r.exitHeight;
+      ctx.fillStyle = r.exitColor; ctx.fillRect(exX, exY, r.exitWidth, r.exitHeight);
+      ctx.strokeStyle = r.exitBorder; ctx.lineWidth = 2; ctx.strokeRect(exX, exY, r.exitWidth, r.exitHeight);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 16px Arial"; ctx.textAlign = "center";
+      ctx.fillText("ÇIKIŞ", r.width / 2, exY + r.exitHeight / 2 + 6);
+      drawEserHoca();
+      if (cutsceneBoss) drawBossBox(cutsceneBoss.x, cutsceneBoss.y, cutsceneBoss.s, CONFIG.boss.name);
+    }
+    function draw() {
+      ctx.fillStyle = "#111827"; ctx.fillRect(0, 0, viewW, viewH);
+      const sx = shakeTime > 0 ? (Math.random() - 0.5) * shakePower : 0;
+      const sy = shakeTime > 0 ? (Math.random() - 0.5) * shakePower : 0;
+      ctx.save(); ctx.translate(-cam.x + sx, -cam.y + sy);
+      if (scene === "museum") { drawMuseumRoom(); drawPlayer(); ctx.restore(); return; }
+      ctx.fillStyle = CONFIG.ground.color; ctx.fillRect(0, 0, CONFIG.world.width, CONFIG.world.height);
+      ctx.strokeStyle = CONFIG.ground.borderColor; ctx.lineWidth = 3; ctx.strokeRect(0, 0, CONFIG.world.width, CONFIG.world.height);
+      const museumOpen = collected >= CONFIG.soap.requiredForMuseum, m = CONFIG.museum;
+      ctx.fillStyle = museumOpen ? m.openColor : m.lockedColor; ctx.fillRect(m.x, m.y, m.size, m.size);
+      ctx.strokeStyle = museumOpen ? m.openBorder : m.lockedBorder; ctx.lineWidth = 3; ctx.strokeRect(m.x, m.y, m.size, m.size);
+      ctx.fillStyle = "#fff"; ctx.font = "bold 17px Arial"; ctx.textAlign = "center";
+      ctx.fillText(m.name, m.x + m.size / 2, m.y + m.size / 2 - 6);
+      ctx.font = "13px Arial"; ctx.fillStyle = museumOpen ? "#dbeafe" : "#cbd5e1";
+      ctx.fillText(museumOpen ? "AÇIK" : `${CONFIG.soap.requiredForMuseum} SABUN GEREKLİ`, m.x + m.size / 2, m.y + m.size / 2 + 18);
+      for (const s of soaps) {
+        if (s.taken) continue;
+        ctx.fillStyle = CONFIG.soap.color; ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeStyle = CONFIG.soap.borderColor; ctx.lineWidth = 1.5; ctx.strokeRect(s.x, s.y, s.w, s.h);
+      }
+      drawPlayer(); drawBossBox(boss.x, boss.y, boss.s, CONFIG.boss.name);
+      ctx.restore();
+    }
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
